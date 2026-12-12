@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulado Interativo IBAM – Analista de Contratos e Licitações | Matão-SP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .option-card {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .option-card:not(:disabled):hover {
+      transform: translateY(-1px);
+      border-color: #1e3a8a;
+      background-color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar para mapa de questões no mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Institucional Fixo -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 sm:py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Título e Subtítulo -->
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-600 text-white">
+              Banca IBAM
+            </span>
+            <span class="text-xs text-slate-300 font-medium">Prova prevista: 24/01/2027 • Rodada 1 (Conhecimentos Específicos)</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white mt-1">
+            Analista de Contratos e Licitações – Prefeitura de Matão-SP
+          </h1>
+        </div>
+
+        <!-- Placar ao Vivo -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-slate-800/90 px-3 py-2 rounded-xl border border-slate-700/80 self-start md:self-auto">
+          <div class="flex items-center gap-1.5 pr-2 border-r border-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span class="text-xs text-slate-300">Acertos:</span>
+            <span id="score-correct" class="text-sm font-extrabold text-emerald-400">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 pr-2 border-r border-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+            <span class="text-xs text-slate-300">Erros:</span>
+            <span id="score-wrong" class="text-sm font-extrabold text-rose-400">0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-300">Aproveit.:</span>
+            <span id="score-percent" class="text-sm font-extrabold text-sky-400">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso -->
+      <div class="mt-3">
+        <div class="flex justify-between items-center text-xs text-slate-300 mb-1">
+          <span id="progress-label" class="font-semibold">Questão 1 de 20</span>
+          <span id="answered-label">0 de 20 respondidas</span>
+        </div>
+        <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+          <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 5%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-7">
+
+    <!-- Barra de Navegação Rápida (Mapa de Questões + Filtros) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mapa da Prova:</span>
+          <span id="filter-badge" class="hidden text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700">
+            Filtro: Apenas Erradas
+          </span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-toggle-wrong-filter" onclick="toggleWrongFilter()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+            Filtrar Erradas
+          </button>
+          <button onclick="openReport()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+            Relatório & Caderno de Erros
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid de Botões 1 a 20 -->
+      <div id="question-map" class="grid grid-cols-10 sm:grid-cols-20 gap-1.5" style="grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+    <!-- Área da Questão Atual -->
+    <section id="quiz-container" class="fade-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <!-- Metadados da Questão -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="q-number-badge" class="px-3 py-1 rounded-lg bg-blue-900 text-white text-xs font-bold">
+              QUESTÃO 01
+            </span>
+            <span id="q-topic-badge" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+              Tema
+            </span>
+          </div>
+          <span id="q-difficulty-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+            Nível: Difícil
+          </span>
+        </div>
+
+        <!-- Enunciado -->
+        <div id="q-statement" class="text-slate-800 text-sm sm:text-base leading-relaxed space-y-3 mb-6 font-normal">
+          <!-- Enunciado dinâmico -->
+        </div>
+
+        <!-- Alternativas -->
+        <div id="q-options" class="space-y-3">
+          <!-- Opções A, B, C, D dinâmicas -->
+        </div>
+
+        <!-- Painel de Correção Comentada (Exibido após resposta) -->
+        <div id="feedback-panel" class="hidden mt-7 pt-6 border-t-2 border-slate-200 fade-in">
+          <!-- Banner de Status -->
+          <div id="feedback-banner" class="p-4 rounded-xl mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <!-- Preenchido via JS -->
+          </div>
+
+          <!-- Análise Individual das 4 Alternativas -->
+          <div class="mb-5">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 mb-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              Análise Comentada de Todas as Alternativas
+            </h3>
+            <div id="feedback-alternatives" class="space-y-2.5">
+              <!-- Comentários A, B, C, D -->
+            </div>
+          </div>
+
+          <!-- Fundamentação Legal + Dica IBAM -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                Fundamentação Legal Exata
+              </h4>
+              <p id="feedback-legal" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Dica de Prova – Perfil IBAM
+              </h4>
+              <p id="feedback-tip" class="text-xs sm:text-sm text-amber-950 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Navegação Inferior -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-5">
+        <button id="btn-prev" onclick="prevQuestion()" class="w-full sm:w-auto px-5 py-3 rounded-xl font-semibold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          ← Questão Anterior
+        </button>
+
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button id="btn-finish" onclick="openReport()" class="w-full sm:w-auto px-5 py-3 rounded-xl font-semibold text-sm bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm transition">
+            Finalizar e Ver Relatório
+          </button>
+          <button id="btn-next" onclick="nextQuestion()" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm bg-blue-900 text-white hover:bg-blue-800 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
+            Próxima Questão →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tela de Relatório Final de Desempenho e Caderno de Erros -->
+    <section id="report-container" class="hidden fade-in space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Diagnóstico Completo</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+              Relatório de Desempenho & Caderno de Erros
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Concurso Prefeitura de Matão-SP • Analista de Contratos e Licitações (Banca IBAM)
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="closeReport()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+              Voltar às Questões
+            </button>
+            <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-900 text-white hover:bg-blue-800 transition">
+              Refazer Simulado Completo
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Métricas Gerais -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 my-6">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
+            <span class="block text-xs font-bold uppercase text-emerald-700">Acertos</span>
+            <span id="rep-correct" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1 block">0</span>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 text-center">
+            <span class="block text-xs font-bold uppercase text-rose-700">Erros</span>
+            <span id="rep-wrong" class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-1 block">0</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+            <span class="block text-xs font-bold uppercase text-slate-600">Em Branco</span>
+            <span id="rep-blank" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1 block">20</span>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
+            <span class="block text-xs font-bold uppercase text-blue-700">Aproveitamento</span>
+            <span id="rep-percent" class="text-2xl sm:text-3xl font-extrabold text-blue-900 mt-1 block">0%</span>
+          </div>
+        </div>
+
+        <!-- Desempenho por Assunto do Edital -->
+        <div class="mb-8">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">Desempenho por Tópico do Edital</h3>
+          <div id="rep-topics-breakdown" class="space-y-3">
+            <!-- Barras por tema -->
+          </div>
+        </div>
+
+        <!-- Assuntos com Domínio vs Assuntos para Reforço -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4">
+            <h4 class="text-sm font-extrabold text-emerald-900 mb-2">Assuntos com Bom Domínio (≥ 70%)</h4>
+            <ul id="rep-mastered" class="text-xs sm:text-sm text-emerald-800 space-y-1.5 list-disc list-inside">
+              <!-- Lista dinâmica -->
+            </ul>
+          </div>
+          <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-4">
+            <h4 class="text-sm font-extrabold text-rose-900 mb-2">Assuntos Prioritários para Reforço (&lt; 70%)</h4>
+            <ul id="rep-reinforce" class="text-xs sm:text-sm text-rose-800 space-y-1.5 list-disc list-inside">
+              <!-- Lista dinâmica -->
+            </ul>
+          </div>
+        </div>
+
+        <!-- Caderno de Erros -->
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Caderno de Erros Personalizado</h3>
+              <p class="text-xs text-slate-500">Revise cada questão errada, o dispositivo legal correspondente e volte diretamente à questão para reestudo.</p>
+            </div>
+            <button id="btn-review-wrong-only" onclick="startWrongReviewMode()" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition self-start">
+              Revisar Apenas Questões Erradas
+            </button>
+          </div>
+          <div id="rep-error-notebook" class="space-y-3">
+            <!-- Lista de erros -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Caixa de Mensagem Customizada (Substitui alert/confirm) -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 id="modal-title" class="text-lg font-extrabold text-slate-900 mb-2">Atenção</h3>
+      <p id="modal-message" class="text-sm text-slate-600 leading-relaxed mb-5"></p>
+      <div id="modal-actions" class="flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    // Banco de 20 questões inéditas e rigorosas (Padrão IBAM - Nível Difícil a Muito Difícil)
+    const QUESTIONS = [
+      {
+        id: 1,
+        topic: "Agentes Públicos e Segregação de Funções",
+        difficulty: "Muito Difícil",
+        statement: [
+          "A Prefeitura Municipal de Matão pretende contratar, mediante licitação na modalidade concorrência, a execução de uma obra pública de engenharia de grande complexidade técnica. Durante a fase preparatória e a condução do certame, a Secretaria Municipal de Administração, alegando quadro reduzido de servidores efetivos, propõe as seguintes medidas:",
+          "I. Designar um empregado público celetista pertencente ao quadro permanente da própria Administração para atuar como agente de contratação responsável pela condução do certame.",
+          "II. Substituir a atuação individual do agente de contratação por uma comissão de contratação formada por 3 (três) membros, estabelecendo que todos responderão solidariamente por todos os atos praticados pela comissão, inclusive aquele que registrar posição individual divergente fundamentada em ata.",
+          "III. Permitir que o servidor responsável pela elaboração do Estudo Técnico Preliminar (ETP) e do Termo de Referência também atue, no mesmo processo, como fiscal técnico do contrato decorrente da licitação.",
+          "Considerando estritamente as disposições da Lei Federal nº 14.133/2021, assinale a alternativa correta:"
+        ],
+        options: [
+          "Apenas a medida I está em conformidade com a Lei nº 14.133/2021, pois tanto o servidor efetivo quanto o empregado público dos quadros permanentes da Administração Pública podem ser designados como agente de contratação, enquanto as medidas II e III violam expressamente dispositivos legais.",
+          "As medidas I e II estão em conformidade com a Lei nº 14.133/2021, visto que a contratação de obras de grande vulto exige obrigatoriamente a substituição do agente de contratação por comissão de contratação com responsabilidade solidária irrestrita, sendo vedada apenas a medida III.",
+          "Todas as medidas (I, II e III) contrariam a Lei nº 14.133/2021, uma vez que o agente de contratação deve ser exclusivamente servidor ocupante de cargo efetivo (não empregado público), a responsabilidade solidária da comissão admite ressalva em ata e o princípio da segregação de funções proíbe qualquer acúmulo de etapas.",
+          "Apenas a medida II está em desconformidade com a Lei nº 14.133/2021, pois a ressalva de posição individual divergente em ata afasta a responsabilidade solidária do membro da comissão; já as medidas I e III são juridicamente válidas mediante autorização motivada da autoridade máxima."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. O art. 8º, caput, da Lei nº 14.133/2021 permite designar como agente de contratação tanto servidor efetivo quanto empregado público dos quadros permanentes da Administração. Já a medida II viola o art. 8º, § 2º (que exclui da responsabilidade solidária quem registrar posição divergente em ata), e a medida III viola o princípio da segregação de funções (art. 5º e art. 7º, § 1º).",
+          "INCORRETA. A substituição do agente de contratação por comissão em bens ou serviços especiais é facultativa ('poderá', art. 8º, § 2º), sendo obrigatória apenas no diálogo competitivo (art. 32, § 1º, XI). Além disso, a responsabilidade solidária não é irrestrita, pois comporta ressalva em ata.",
+          "INCORRETA. O art. 8º, caput, admite expressamente empregados públicos dos quadros permanentes da Administração Pública para a função de agente de contratação, não exigindo exclusividade de cargo estatutário efetivo.",
+          "INCORRETA. A medida III é vedada pelo princípio da segregação de funções (art. 7º, § 1º), que proíbe a designação do mesmo agente público para atuação simultânea em funções mais suscetíveis a riscos (planejar/especificar e fiscalizar a execução)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 5º; art. 7º, § 1º; art. 8º, caput e § 2º; e art. 32, § 1º, inciso XI.",
+        ibamTip: "A banca IBAM costuma inserir termos absolutos ('inclusive', 'irrestrita') em regras que contêm exceções expressas na lei, como a ressalva em ata na comissão de contratação."
+      },
+      {
+        id: 2,
+        topic: "Planejamento, ETP e Termo de Referência",
+        difficulty: "Difícil",
+        statement: [
+          "No âmbito da fase preparatória das licitações disciplinada pela Lei Federal nº 14.133/2021, o Estudo Técnico Preliminar (ETP) evidencia o problema a ser resolvido e a sua melhor solução, permitindo a avaliação da viabilidade técnica e econômica da contratação. Sobre os elementos do ETP e sua relação com o Termo de Referência e projetos, assinale a alternativa correta:"
+        ],
+        options: [
+          "O Estudo Técnico Preliminar deverá conter obrigatoriamente todos os treze elementos previstos no § 1º do art. 18 da Lei nº 14.133/2021, sendo vedada a supressão de qualquer um deles, mesmo mediante justificativa técnica nos autos.",
+          "O Estudo Técnico Preliminar deverá evidenciar o problema e a melhor solução, sendo obrigatória a presença de cinco elementos essenciais — entre eles a descrição da necessidade, a estimativa das quantidades, a estimativa do valor da contratação, as justificativas para o parcelamento ou não da contratação e o posicionamento conclusivo sobre a adequação da contratação — exigindo-se justificativa expressa caso não sejam contemplados os demais elementos.",
+          "Em se tratando de obras e serviços comuns de engenharia, a elaboração do Estudo Técnico Preliminar é sempre dispensada por força de lei, bastando a confecção direta do projeto executivo.",
+          "O orçamento estimado da contratação contido no Estudo Técnico Preliminar não pode, em hipótese alguma, ter caráter sigiloso, devendo ser divulgado integralmente junto com o ETP antes da publicação do edital."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. Nem todos os 13 incisos do art. 18, § 1º, são obrigatórios em todos os casos; o § 2º do art. 18 estabelece um núcleo mínimo obrigatório de 5 incisos, permitindo justificar a ausência dos demais.",
+          "CORRETA. Reproduz fielmente a sistemática do art. 18, §§ 1º e 2º, da Lei nº 14.133/2021: dos 13 elementos listados no § 1º, cinco são obrigatórios (incisos I, IV, VI, VIII e XIII), devendo o ETP apresentar as devidas justificativas quando não contemplar os demais.",
+          "INCORRETA. Para obras e serviços comuns de engenharia, se demonstrada a inexistência de prejuízo para a aferição dos padrões de desempenho e qualidade almejados, a especificação do objeto poderá ser realizada apenas em termo de referência ou em projeto básico, dispensada a elaboração de projetos (art. 18, § 3º), e não do ETP.",
+          "INCORRETA. O art. 24 da Lei nº 14.133/2021 autoriza expressamente o orçamento estimado sigiloso, desde que justificado, sem prejuízo da divulgação do detalhamento dos quantitativos e das demais informações necessárias para a elaboração das propostas."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 18, § 1º (incisos I a XIII), § 2º (incisos I, IV, VI, VIII e XIII) e § 3º; art. 24.",
+        ibamTip: "Memorize os 5 elementos obrigatórios do ETP (art. 18, § 2º): Necessidade (I), Quantidades (IV), Valor estimado (VI), Parcelamento (VIII) e Posicionamento conclusivo (XIII). Os demais 8 podem ser dispensados com justificativa."
+      },
+      {
+        id: 3,
+        topic: "Pesquisa de Preços e Orçamento Estimado",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Um Analista de Contratos e Licitações da Prefeitura de Matão está instruindo a pesquisa de preços para aquisição de equipamentos de informática (bens comuns). Considerando os parâmetros e as regras estabelecidos no art. 23 da Lei Federal nº 14.133/2021 para definição do valor previamente estimado da contratação, assinale a afirmativa correta:"
+        ],
+        options: [
+          "Os parâmetros previstos no § 1º do art. 23 da Lei nº 14.133/2021 — como composição de custos unitários, contratações similares da Administração Pública, dados de pesquisa publicada em mídia especializada e pesquisa direta com no mínimo 3 fornecedores — devem ser utilizados de forma combinada ou não, desde que observado rigorosamente o grau de preferência hierárquica imposto pela lei, iniciando-se obrigatoriamente pelos portais oficiais.",
+          "Na pesquisa direta com fornecedores, mediante solicitação formal de cotação, somente podem ser considerados orçamentos que não tenham sido obtidos com mais de 6 (seis) meses de antecedência da data de divulgação do edital, exigindo-se justificativa da escolha desses fornecedores.",
+          "Nas contratações diretas por inexigibilidade de licitação, quando não for possível estimar o valor do objeto pelos parâmetros ordinários de pesquisa de preços, o contratado deverá comprovar previamente que os preços estão em conformidade com os praticados em contratações semelhantes de objetos de mesma natureza, mediante apresentação de notas fiscais emitidas para outros contratantes no período de até 2 (dois) anos anteriores à data da contratação.",
+          "Para a contratação de obras e serviços de engenharia, o valor estimado da contratação será acrescido do percentual de Benefícios e Despesas Indiretas (BDI) de referência e dos Encargos Sociais (ES) cabíveis, sendo vedada a utilização de sistemas referenciais de custos como o SINAPI ou o SICRO."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. Para bens e serviços em geral (art. 23, § 1º), a lei não estabelece ordem hierárquica obrigatória entre os parâmetros ('adotados de forma combinada ou não'). A ordem prioritária aplica-se a obras e serviços de engenharia (art. 23, § 2º).",
+          "CORRETA. Nos exatos termos do art. 23, § 1º, inciso IV, da Lei nº 14.133/2021, a pesquisa direta com no mínimo 3 fornecedores exige solicitação formal de cotação, justificativa da escolha desses fornecedores e que não tenham sido obtidos os orçamentos com mais de 6 meses de antecedência da data de divulgação do edital.",
+          "INCORRETA. No art. 23, § 4º, o prazo de comprovação por notas fiscais na inexigibilidade é de até 1 (um) ano anterior à data da contratação pela Administração (ou por outro meio idôneo), e não 2 anos.",
+          "INCORRETA. O art. 23, § 2º, inciso I, determina justamente o contrário: a composição de custos unitários menores ou iguais à mediana do item correspondente no SICRO ou no SINAPI é o primeiro parâmetro prioritário para obras e serviços de engenharia."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 23, § 1º (incisos I a IV), § 2º (inciso I) e § 4º.",
+        ibamTip: "Atenção aos prazos e requisitos do art. 23: na cotação direta com fornecedores (mínimo 3), o orçamento tem validade máxima de 6 meses antes do edital; já nas notas fiscais para inexigibilidade, o prazo é de até 1 ano."
+      },
+      {
+        id: 4,
+        topic: "Modalidades e Critérios de Julgamento",
+        difficulty: "Muito Difícil",
+        statement: [
+          "A Administração Pública Municipal pretende realizar licitação para contratação de serviço técnico especializado de natureza predominantemente intelectual, visando à elaboração de projetos executivos de engenharia e arquitetura para revitalização urbana. Acerca das modalidades de licitação e dos critérios de julgamento aplicáveis segundo a Lei Federal nº 14.133/2021, assinale a opção correta:"
+        ],
+        options: [
+          "É obrigatória a adoção da modalidade pregão, com critério de julgamento menor preço, sempre que os padrões de desempenho e qualidade do serviço técnico especializado puderem ser objetivamente definidos pelo edital.",
+          "Para a contratação de serviços técnicos especializados de natureza predominantemente intelectual, a modalidade cabível é a concorrência, sendo o critério de julgamento obrigatoriamente o de técnica e preço, na proporção máxima de 70% (setenta por cento) de valoração para a proposta técnica.",
+          "Na modalidade concorrência, podem ser utilizados os critérios de julgamento menor preço, melhor técnica ou conteúdo artístico, técnica e preço, maior retorno econômico ou maior desconto; contudo, nas contratações de serviços técnicos especializados de natureza predominantemente intelectual cujo valor estimado ultrapasse R$ 300.000,00 (valor originário da lei, sujeito a atualização), o julgamento será realizado por melhor técnica ou técnica e preço, na proporção de 70% de valoração da proposta técnica.",
+          "A modalidade concurso destina-se à escolha de trabalho técnico, científico ou artístico, cujo critério de julgamento será o de menor preço ou maior desconto, mediante instituição de prêmio ou remuneração ao vencedor."
+        ],
+        correct: 2,
+        explanations: [
+          "INCORRETA. O art. 29, parágrafo único, da Lei nº 14.133/2021 veda expressamente a utilização do pregão para contratações de serviços técnicos especializados de natureza predominantemente intelectual e de obras e serviços de engenharia, exceto os serviços comuns de engenharia.",
+          "INCORRETA. Não é 'obrigatoriamente' técnica e preço, pois o art. 37, § 2º, prevê o julgamento por 'melhor técnica' OU 'técnica e preço' (neste último caso, na proporção de 70% para a proposta técnica), e apenas quando o valor estimado superar o patamar legal (R$ 300 mil originários, atualizados anualmente por decreto).",
+          "CORRETA. Conforme o art. 6º, XXXVIII, a concorrência admite os 5 critérios citados. E, segundo o art. 37, § 2º, ressalvadas as hipóteses de inexigibilidade, nas contratações de serviços técnicos especializados de natureza predominantemente intelectual acima do valor de referência (R$ 300.000,00 originários), o julgamento será por melhor técnica ou técnica e preço, na proporção de 70% de valoração da proposta técnica.",
+          "INCORRETA. Conforme o art. 30, o critério de julgamento da modalidade concurso é exclusivamente o de 'melhor técnica ou conteúdo artístico' (jamais menor preço ou maior desconto)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 6º, XXXVIII; art. 29, parágrafo único; art. 30; e art. 37, § 2º.",
+        ibamTip: "Regra de ouro da Lei 14.133/2021: Pregão NUNCA se aplica a serviços técnicos especializados predominantemente intelectuais nem a obras de engenharia (só a bens comuns e serviços comuns, inclusive comuns de engenharia)."
+      },
+      {
+        id: 5,
+        topic: "Fases do Processo Licitatório e Julgamento",
+        difficulty: "Difícil",
+        statement: [
+          "Sobre o rito procedimental comum das modalidades concorrência e pregão na Lei Federal nº 14.133/2021, bem como as regras relativas à inversão de fases, apresentação de lances e critérios de desempate entre propostas, assinale a alternativa correta:"
+        ],
+        options: [
+          "A fase de habilitação poderá anteceder as fases de apresentação de propostas e lances e de julgamento, desde que mediante ato motivado com explicitação dos benefícios decorrentes e expressa previsão no edital de licitação.",
+          "No modo de disputa fechado, os licitantes apresentarão suas propostas de forma sigilosa até a data e hora designadas para sua divulgação, sendo admitida a adoção isolada do modo de disputa fechado quando o critério de julgamento adotado for o de menor preço ou maior desconto.",
+          "Em caso de empate entre duas ou mais propostas, após aplicada a disputa final e avaliado o desempenho contratual prévio dos licitantes, será assegurada preferência, sucessivamente, aos bens e serviços produzidos ou prestados por empresas que invistam em pesquisa e no desenvolvimento de tecnologia no País, antes mesmo da preferência concedida às empresas estabelecidas no território do Estado ou do Município do órgão licitante.",
+          "Constatada a inexequibilidade da proposta em obras e serviços de engenharia — presumida quando o valor proposto for inferior a 75% (setenta e cinco por cento) do valor orçado pela Administração —, o agente de contratação deverá desclassificar sumariamente o licitante, sendo vedada a realização de diligências para demonstração de exequibilidade."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Nos termos do art. 17, § 1º, da Lei nº 14.133/2021, a fase de habilitação poderá anteceder as fases de apresentação de propostas e lances e de julgamento (inversão de fases), desde que mediante ato motivado com explicitação dos benefícios decorrentes e expressa previsão no edital.",
+          "INCORRETA. O art. 56, § 1º, veda expressamente a utilização isolada do modo de disputa fechado quando adotados os critérios de julgamento de menor preço ou de maior desconto.",
+          "INCORRETA. Na ordem de desempate do art. 60, § 1º, a preferência para empresas estabelecidas no território do Estado ou do Distrito Federal do órgão/entidade (inciso I) vem ANTES das empresas que invistam em pesquisa e desenvolvimento de tecnologia no País (inciso III).",
+          "INCORRETA. Segundo a jurisprudência consolidada do TCU (ex.: Acórdão 465/2024-Plenário) e o art. 59, § 2º, o limite de 75% do valor orçado pela Administração gera presunção RELATIVA de inexequibilidade, devendo a Administração oportunizar ao licitante a demonstração da exequibilidade de sua proposta (art. 59, § 2º)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 17, § 1º; art. 56, § 1º; art. 59, § 2º e § 4º; e art. 60, § 1º.",
+        ibamTip: "Cuidado com o art. 56, § 1º: modo de disputa FECHADO isolado é PROIBIDO para menor preço e maior desconto (só pode ser usado em combinação, como aberto-fechado ou fechado-aberto)."
+      },
+      {
+        id: 6,
+        topic: "Habilitação, Diligências e Saneamento",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Durante a sessão pública de um pregão eletrônico realizado pela Prefeitura Municipal de Matão, o licitante provisoriamente classificado em primeiro lugar encaminhou sua documentação de habilitação dentro do prazo fixado no edital. Ao analisá-la, o pregoeiro verificou que o licitante deixou de anexar uma certidão emitida por órgão público que atestava condição pré-existente à data de abertura da sessão pública, embora constasse do SICAF/registro cadastral e pudesse ser aferida em diligência. À luz da Lei Federal nº 14.133/2021, assinale a conduta juridicamente correta a ser adotada pelo pregoeiro:"
+        ],
+        options: [
+          "Inabilitar imediatamente o licitante e convocar o segundo colocado, pois o art. 64 da Lei nº 14.133/2021 veda peremptoriamente a juntada posterior de qualquer documento após a entrega dos documentos de habilitação.",
+          "Admitir a substituição ou apresentação de novos documentos em sede de diligência exclusivamente para complementação de informações acerca dos documentos já apresentados pelos licitantes e desde que necessária para apurar fatos existentes à época da abertura do certame, bem como para atualização de documentos cuja validade tenha expirado após a data de recebimento das propostas.",
+          "Conceder prazo improrrogável de 24 (vinte e quatro) horas para que o licitante produza documento novo constituído após a abertura da sessão pública, a fim de regularizar situação fática inexistente no momento da disputa.",
+          "Exigir os documentos de habilitação de todos os licitantes participantes simultaneamente na fase inicial do certame, ainda que não tenha havido inversão de fases, para evitar atrasos no julgamento."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. O art. 64 da Lei nº 14.133/2021 comporta duas exceções expressas à vedação de documentos novos, além de o art. 70, II, permitir a substituição dos documentos de habilitação por registro cadastral emitido por órgão ou entidade pública.",
+          "CORRETA. Reproduz literalmente as duas exceções do art. 64, incisos I e II, da Lei nº 14.133/2021: permite-se a juntada em diligência para (I) complementação de informações sobre documentos já apresentados e necessária para apurar fatos existentes à época da abertura do certame, e (II) atualização de documentos cuja validade tenha expirado após a data de recebimento das propostas.",
+          "INCORRETA. O art. 64, I, exige que o fato atestado seja EXISTENTE à época da abertura do certame (não se admite documento que constitua direito ou situação fática nova posterior à abertura).",
+          "INCORRETA. Pelo art. 63, inciso II, da Lei nº 14.133/2021, será exigida a apresentação dos documentos de habilitação APENAS pelo licitante vencedor, exceto quando a fase de habilitação anteceder a de julgamento."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 63, inciso II; art. 64, caput, incisos I e II; e art. 70, inciso II.",
+        ibamTip: "O art. 64 da Lei 14.133/2021 positivou o entendimento do TCU sobre formalismo moderado: documento sobre fato PREEXISTENTE à abertura do certame pode ser saneado em diligência!"
+      },
+      {
+        id: 7,
+        topic: "Impugnações, Recursos e Encerramento do Certame",
+        difficulty: "Difícil",
+        statement: [
+          "Acerca do regime jurídico das impugnações ao edital, dos recursos administrativos e do encerramento da licitação (adjudicação e homologação) previsto na Lei Federal nº 14.133/2021, assinale a alternativa correta:"
+        ],
+        options: [
+          "Qualquer pessoa é parte legítima para impugnar edital de licitação por irregularidade na aplicação da Lei nº 14.133/2021 ou para solicitar esclarecimento sobre os seus termos, devendo protocolar o pedido até 3 (três) dias úteis antes da data de abertura do certame, cabendo à Administração divulgar a resposta em sítio eletrônico oficial no prazo de até 3 (três) dias úteis, limitado ao último dia útil anterior à data da abertura do certame.",
+          "Dos atos da Administração decorrentes da aplicação da Lei nº 14.133/2021 relativos ao julgamento das propostas e à habilitação ou inabilitação de licitantes cabe recurso no prazo de 5 (cinco) dias úteis, contado da data de intimação ou de lavratura da ata, sendo dispensada a manifestação imediata da intenção de recorrer.",
+          "O recurso administrativo contra o julgamento das propostas ou a inabilitação de licitante será dirigido diretamente à autoridade superior, sem possibilidade de reconsideração pela autoridade que praticou o ato recorrido, e não possuirá efeito suspensivo.",
+          "Encerradas as fases de julgamento e habilitação, e exauridos os recursos administrativos, o agente de contratação adjudicará o objeto ao licitante vencedor e encaminhará o processo à autoridade superior para homologação."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Estampa fielmente a redação do art. 164, caput e parágrafo único, da Lei nº 14.133/2021: prazo de até 3 dias úteis antes da abertura para impugnar/esclarecer, e resposta em até 3 dias úteis, limitado ao último dia útil anterior à data da abertura.",
+          "INCORRETA. O prazo recursal do art. 165, I, é de 3 (três) dias úteis (e não 5), e o art. 165, § 1º, I, exige que a intenção de recorrer seja manifestada IMEDIATAMENTE, sob pena de preclusão.",
+          "INCORRETA. O recurso é dirigido à autoridade que tiver editado o ato ou proferido a decisão recorrida, que poderá reconsiderá-lo em 3 dias úteis ou encaminhá-lo à autoridade superior (art. 165, § 2º). Além disso, o recurso do art. 165 tem efeito suspensivo (art. 168).",
+          "INCORRETA. Na Lei nº 14.133/2021 (art. 71, IV), tanto a adjudicação do objeto quanto a homologação da licitação competem à AUTORIDADE SUPERIOR (acabou a divisão da Lei 8.666/93 em que o pregoeiro/comissão adjudicava quando não havia recurso)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 71, inciso IV; art. 164, caput e parágrafo único; art. 165, caput, § 1º, I, e § 2º; e art. 168.",
+        ibamTip: "Mudança clássica cobrada pela IBAM: na Lei 14.133/2021, quem adjudica e homologa é sempre a AUTORIDADE SUPERIOR (art. 71, IV), mesmo que não haja recurso!"
+      },
+      {
+        id: 8,
+        topic: "Contratação Direta: Inexigibilidade de Licitação",
+        difficulty: "Muito Difícil",
+        statement: [
+          "A Secretaria Municipal de Cultura de Matão pretende contratar diretamente, por inexigibilidade de licitação fundada no art. 74 da Lei Federal nº 14.133/2021: (1) um artista consagrado pela crítica especializada para apresentação em evento comemorativo do aniversário do Município, por meio de seu empresário exclusivo; e (2) um escritório de advocacia de notória especialização para patrocinar causa judicial de alta complexidade e singularidade técnica. Considerando as exigências legais específicas para essas duas hipóteses de inexigibilidade, assinale a alternativa correta:"
+        ],
+        options: [
+          "Para a contratação do artista consagrado por meio de empresário exclusivo, considera-se empresário exclusivo a pessoa física ou jurídica que possua contrato, declaração, carta ou outro documento que ateste a exclusividade permanente e contínua de representação, no País ou em Estado específico, do profissional do setor artístico, afastada a possibilidade de contratação direta por meio de empresário com representação restrita a evento ou local específico.",
+          "A contratação de serviços técnicos especializados de natureza predominantemente intelectual com profissionais ou empresas de notória especialização por inexigibilidade de licitação admite expressamente a contratação de serviços de publicidade e divulgação, desde que comprovada a notória especialização.",
+          "A notória especialização do escritório de advocacia poderá ser presumida pela Administração sempre que o profissional possuir mais de 10 (dez) anos de inscrição na Ordem dos Advogados do Brasil, sendo dispensada a demonstração de que seu trabalho é essencial e reconhecidamente adequado à plena satisfação do objeto do contrato.",
+          "Nos processos de inexigibilidade de licitação, é dispensada a justificativa de preço e a comprovação de que o contratado preenche os requisitos de habilitação e qualificação mínima necessária, em razão da inviabilidade de competição."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Transcreve exatamente o disposto no art. 74, § 2º, da Lei nº 14.133/2021: exige-se exclusividade permanente e contínua no País ou em Estado específico, vedando a contratação direta por meio de empresário com carta de exclusividade restrita a evento ou local específico.",
+          "INCORRETA. O art. 74, inciso III, da Lei nº 14.133/2021 veda expressamente a inexigibilidade para serviços de publicidade e divulgação.",
+          "INCORRETA. Conforme o art. 74, § 3º, considera-se de notória especialização o profissional ou a empresa cujo conceito no campo de sua especialidade permita inferir que o seu trabalho é essencial e reconhecidamente adequado à plena satisfação do objeto do contrato — não há presunção automática por tempo de inscrição.",
+          "INCORRETA. O art. 72 da Lei nº 14.133/2021 exige que todo processo de contratação direta (tanto dispensa quanto inexigibilidade) seja instruído com estimativa/justificativa de preço (incisos II e VII) e comprovação de que o contratado preenche os requisitos de habilitação e qualificação mínima necessária (inciso V)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 72, incisos II, V e VII; art. 74, incisos II e III, § 2º e § 3º.",
+        ibamTip: "Guarde as duas vedações expressas do art. 74: (1) na inexigibilidade para artista (inciso II), carta de exclusividade restrita a evento ou local específico NÃO vale; (2) na inexigibilidade técnica (inciso III), serviços de publicidade e divulgação são PROIBIDOS."
+      },
+      {
+        id: 9,
+        topic: "Contratação Direta: Dispensa de Licitação",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Sobre as hipóteses de dispensa de licitação previstas no art. 75 da Lei Federal nº 14.133/2021, analise as proposições abaixo e assinale a alternativa correta:"
+        ],
+        options: [
+          "É dispensável a licitação para contratação que mantenha todas as condições definidas em edital de licitação realizada há menos de 1 (um) ano, quando se verificar que naquela licitação não surgiram licitantes interessados (licitação deserta) ou não foram apresentadas propostas válidas (licitação fracassada).",
+          "Nos casos de emergência ou de calamidade pública, é dispensável a licitação para aquisição de bens necessários ao atendimento da situação emergencial e para as parcelas de obras e serviços que possam ser concluídas no prazo máximo de 180 (cento e oitenta) dias consecutivos e ininterruptos, contados da ocorrência da emergência ou calamidade, admitida uma única prorrogação por igual período.",
+          "Para fins de aferição dos limites de dispensa de licitação em razão do valor (incisos I e II do art. 75), não se aplica o somatório do que for despendido no exercício financeiro pela respectiva unidade gestora aos contratos de serviços de manutenção de veículos automotores de propriedade do órgão ou entidade contratante, independentemente do valor da contratação.",
+          "As contratações de dispensa de licitação em razão do valor (incisos I e II do art. 75) deverão ser preferencialmente precedidas de divulgação de aviso em sítio eletrônico oficial, pelo prazo mínimo de 5 (cinco) dias úteis, com a especificação do objeto pretendido, e pagas exclusivamente por meio de cartão de pagamento."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Conforme o art. 75, inciso III, alíneas 'a' e 'b', da Lei nº 14.133/2021, é dispensável a licitação quando mantidas todas as condições do edital de licitação realizada há menos de 1 ano em que não surgiram licitantes interessados (deserta) ou não foram apresentadas propostas válidas (fracassada).",
+          "INCORRETA. O prazo máximo na dispensa emergencial da Lei nº 14.133/2021 (art. 75, VIII) foi ampliado para 1 (um) ano (e não 180 dias como na revogada Lei 8.666/93), e é VEDADA a prorrogação dos respectivos contratos.",
+          "INCORRETA. O art. 75, § 7º, afasta o somatório para manutenção de veículos automotores APENAS até o limite previsto no próprio parágrafo (R$ 8.000,00 originários, atualizados anualmente por decreto), incluído o fornecimento de peças, e não independentemente do valor.",
+          "INCORRETA. O prazo de divulgação prévia do aviso de dispensa eletrônica no art. 75, § 3º, é de no mínimo 3 (três) dias úteis (e não 5 dias úteis)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 75, inciso III ('a' e 'b'), inciso VIII, § 3º e § 7º.",
+        ibamTip: "Cuidado com resquícios da antiga Lei 8.666/93! Na Lei 14.133/2021, a dispensa emergencial tem prazo máximo de 1 ANO (não 180 dias), vedada a prorrogação e a recontratação de empresa já contratada com base nessa dispensa."
+      },
+      {
+        id: 10,
+        topic: "Procedimentos Auxiliares e Sistema de Registro de Preços",
+        difficulty: "Muito Difícil",
+        statement: [
+          "A Prefeitura Municipal de Matão instituiu um Sistema de Registro de Preços (SRP) por meio de pregão eletrônico para futura e eventual aquisição de materiais hospitalares, prevendo no edital a possibilidade de adesão ('carona') por outros órgãos e entidades não participantes. Considerando as regras do Sistema de Registro de Preços na Lei Federal nº 14.133/2021 (arts. 82 a 86), assinale a alternativa correta:"
+        ],
+        options: [
+          "O prazo de vigência da ata de registro de preços será de 1 (um) ano e poderá ser prorrogado, por igual período, desde que comprovado o preço vantajoso, vedada, contudo, a renovação dos quantitativos inicialmente registrados.",
+          "As aquisições ou as contratações adicionais decorrentes de adesão à ata de registro de preços não poderão exceder, por órgão ou entidade, a 50% (cinquenta por cento) dos quantitativos dos itens do instrumento convocatório registrados na ata para o órgão gerenciador e para os órgãos participantes, e o quantitativo decorrente das adesões não poderá exceder, na totalidade, ao dobro do quantitativo de cada item registrado na ata.",
+          "A existência de preços registrados implicará compromisso de fornecimento nas condições estabelecidas, obrigando a Administração a contratar o quantitativo mínimo de 50% do objeto registrado antes do término da vigência da ata.",
+          "Os órgãos e entidades da Administração Pública federal poderão aderir à ata de registro de preços gerenciada por órgão ou entidade municipal, estadual ou distrital, desde que o edital tenha previsto expressamente essa possibilidade."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. O prazo de vigência da ata é realmente de 1 ano, prorrogável por igual período (art. 84), mas, segundo o Enunciado 42 do CJF e a jurisprudência consolidada (TCU / AGU), na prorrogação da ata é possível renovar os quantitativos inicialmente registrados, desde que previsto no edital/ata e comprovada a vantajosidade.",
+          "CORRETA. Reproduz literalmente os limites previstos no art. 86, §§ 4º e 5º, da Lei nº 14.133/2021: limite individual de 50% por órgão/entidade aderente e limite global (na totalidade das adesões) ao dobro do quantitativo de cada item registrado na ata.",
+          "INCORRETA. Conforme o art. 83 da Lei nº 14.133/2021, a existência de preços registrados implicará compromisso de fornecimento nas condições estabelecidas, mas NÃO obrigará a Administração a contratar.",
+          "INCORRETA. O art. 86, § 8º, da Lei nº 14.133/2021 veda expressamente aos órgãos e entidades da Administração Pública federal a adesão à ata de registro de preços gerenciada por órgão ou entidade estadual, distrital ou municipal (a adesão de baixo para cima ou horizontal entre entes subnacionais é permitida nos termos do § 3º, mas a União não pode pegar 'carona' em atas estaduais ou municipais)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 83; art. 84; art. 86, §§ 3º, 4º, 5º e 8º.",
+        ibamTip: "Regra de ouro sobre 'carona' no SRP (art. 86): limite individual = 50% do item registrado; limite global = DOBRO (200%) do item registrado; União NUNCA adere a ata de Estado, DF ou Município (§ 8º)."
+      },
+      {
+        id: 11,
+        topic: "Procedimentos Auxiliares: Credenciamento, Pré-qualificação e PMI",
+        difficulty: "Difícil",
+        statement: [
+          "Além do Sistema de Registro de Preços e do Registro Cadastral, a Lei Federal nº 14.133/2021 disciplina o credenciamento, a pré-qualificação e o Procedimento de Manifestação de Interesse (PMI) como procedimentos auxiliares das licitações e das contratações. Sobre esses institutos, assinale a afirmativa correta:"
+        ],
+        options: [
+          "O credenciamento poderá ser utilizado nas hipóteses de contratação paralela e não excludente, de seleção a critério de terceiros e em mercados fluidos, devendo a Administração divulgar e manter à disposição do público, em sítio eletrônico oficial, edital de chamamento de interessados, de modo a permitir o cadastramento permanente de novos interessados.",
+          "A pré-qualificação possui validade máxima de 2 (dois) anos, não podendo ser realizada por grupos ou segmentos, e exige que a licitação subsequente seja obrigatoriamente restrita aos licitantes previamente pré-qualificados.",
+          "No Procedimento de Manifestação de Interesse (PMI), a realização de estudos, investigações, levantamentos e projetos de soluções inovadoras por pessoa física ou jurídica de direito privado obriga o Poder Público a realizar a licitação correspondente e confere ao autor do projeto direito de preferência para vencer o certame.",
+          "O registro cadastral unificado disponível no Portal Nacional de Contratações Públicas (PNCP) permite que a Administração Pública realize licitação restrita a fornecedores previamente cadastrados, sem exceção, bastando a previsão no instrumento convocatório."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Combina perfeitamente o art. 79, incisos I, II e III (hipóteses de cabimento do credenciamento) e o art. 79, parágrafo único, inciso I (manutenção permanente de edital de chamamento aberto a novos interessados em sítio eletrônico oficial).",
+          "INCORRETA. Conforme o art. 80, § 8º, a pré-qualificação tem validade de 1 (um) ano, no máximo (podendo ser atualizada a qualquer tempo), pode ser realizada por grupos ou segmentos (§ 6º), e a licitação subsequente PODE (não 'deve obrigatoriamente') ser restrita a pré-qualificados (§ 10).",
+          "INCORRETA. Nos termos do art. 81, § 2º, a realização do PMI não atribui ao realizador direito de preferência no processo licitatório e não obriga o Poder Público a realizar licitação.",
+          "INCORRETA. Conforme o art. 87, § 3º, a Administração poderá realizar licitação restrita a fornecedores cadastrados APENAS atendidos os critérios, as condições e os limites estabelecidos em regulamento, bem como a ampla publicidade dos procedimentos para o cadastramento."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 79, incisos I a III e parágrafo único, I; art. 80, §§ 6º, 8º e 10; art. 81, § 2º; e art. 87, § 3º.",
+        ibamTip: "Memorize as 3 hipóteses do credenciamento (art. 79): (I) paralela e não excludente; (II) seleção a critério de terceiros; (III) mercados fluidos. Em todas elas, o chamamento fica PERMANENTEMENTE aberto."
+      },
+      {
+        id: 12,
+        topic: "Formalização dos Contratos e Garantias Contratuais",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Em contrato de obra pública de engenharia de grande vulto celebrado pelo Município de Matão, o edital exigiu prestação de garantia contratual na modalidade seguro-garantia com cláusula de retomada. Acerca da formalização dos contratos e do regime jurídico das garantias na Lei Federal nº 14.133/2021, assinale a alternativa correta:"
+        ],
+        options: [
+          "O instrumento de contrato é obrigatório em todos os contratos administrativos celebrados pela Administração Pública, sem qualquer exceção legal, sob pena de nulidade absoluta da despesa.",
+          "Nas contratações de obras e serviços de engenharia de grande vulto, poderá ser exigida a prestação de garantia, na modalidade seguro-garantia, com cláusula de retomada prevista no art. 102 da Lei nº 14.133/2021, em percentual equivalente a até 30% (trinta por cento) do valor inicial do contrato.",
+          "A garantia prestada pelo contratado será liberada ou restituída após a fiel execução do contrato ou após a sua extinção por culpa exclusiva da Administração, sendo proibida a atualização monetária quando prestada em dinheiro.",
+          "Na modalidade fiança bancária, a garantia poderá ser emitida por qualquer sociedade empresária de fomento mercantil (factoring), dispensada a autorização de funcionamento pelo Banco Central do Brasil."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. O art. 95 da Lei nº 14.133/2021 dispensa o instrumento de contrato (podendo ser substituído por carta-contrato, nota de empenho, autorização de compra ou ordem de execução de serviço) nos casos de dispensa de licitação em razão de valor (inciso I) e nas compras com entrega imediata e integral dos bens adquiridos e dos quais não resultem obrigações futuras, inclusive quanto a assistência técnica, independentemente de seu valor (inciso II).",
+          "CORRETA. Reproduz literalmente o art. 99 da Lei nº 14.133/2021: para obras e serviços de engenharia de grande vulto, o seguro-garantia com cláusula de retomada pode atingir até 30% do valor inicial do contrato (enquanto a regra geral do art. 98 é até 5%, elevável até 10% mediante justificativa).",
+          "INCORRETA. O art. 100 da Lei nº 14.133/2021 determina expressamente que a garantia prestada em dinheiro será atualizada monetariamente.",
+          "INCORRETA. Conforme o art. 96, § 1º, inciso III, a fiança bancária deve ser emitida por banco ou instituição financeira devidamente autorizada a operar no País pelo Banco Central do Brasil."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 95, incisos I e II; art. 96, § 1º, III; art. 98; art. 99; art. 100; e art. 102.",
+        ibamTip: "Percentuais de garantia na Lei 14.133/2021: Regra geral = até 5% (art. 98); Justificada pela complexidade técnica e riscos = até 10% (art. 98); Obras e serviços de engenharia de grande vulto com seguro-garantia e cláusula de retomada = até 30% (art. 99)."
+      },
+      {
+        id: 13,
+        topic: "Vigência, Prorrogação e Extinção dos Contratos",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Um contrato de prestação de serviços contínuos de limpeza e conservação foi celebrado pela Prefeitura de Matão com prazo inicial de vigência de 2 (dois) anos, existindo previsão expressa no edital e no contrato sobre a possibilidade de prorrogação. Considerando as regras de vigência e extinção contratual estabelecidas na Lei Federal nº 14.133/2021, assinale a alternativa correta:"
+        ],
+        options: [
+          "Os contratos de serviços e fornecimentos contínuos poderão ser prorrogados sucessivamente, respeitada a vigência máxima decenal, desde que haja previsão em edital e que a autoridade competente ateste que as condições e os preços permanecem vantajosos para a Administração, permitida a negociação com o contratado ou a extinção contratual sem ônus para qualquer das partes.",
+          "A Administração não poderá extinguir o contrato de serviços contínuos na próxima data de aniversário do contrato quando não dispuser de créditos orçamentários para sua continuidade, devendo manter o contrato vigente até o limite de 10 (dez) anos e reconhecer dívida por indenização.",
+          "O contratado terá direito à extinção do contrato em caso de atraso superior a 90 (noventa) dias dos pagamentos devidos pela Administração decorrentes de obras, serviços ou fornecimentos, ainda que se trate de calamidade pública ou grave perturbação da ordem interna.",
+          "Na contratação que previr a conclusão de escopo predefinido, o prazo de vigência não será automaticamente prorrogado quando seu objeto não for concluído no período firmado no contrato, exigindo-se sempre a celebração prévia de termo aditivo antes do vencimento."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Transcreve exatamente o disposto no art. 107 da Lei nº 14.133/2021: contratos de serviços e fornecimentos contínuos podem ser celebrados por até 5 anos (art. 106) e prorrogados sucessivamente até o limite máximo decenal (10 anos), desde que haja previsão em edital e ateste de vantajosidade, permitida negociação ou extinção sem ônus.",
+          "INCORRETA. O art. 106, inciso III e § 1º, autoriza expressamente a Administração a extinguir o contrato, sem ônus, quando não dispuser de créditos orçamentários para sua continuidade ou quando entender que o contrato não mais lhe oferece vantagem, operando-se a extinção apenas na próxima data de aniversário do contrato (com aviso mínimo de 2 meses antes da referida data).",
+          "INCORRETA. O prazo de atraso de pagamento que autoriza a extinção/suspensão pelo contratado na Lei nº 14.133/2021 (art. 137, § 2º, inciso IV) foi reduzido de 90 dias para 2 (dois) meses, contado da emissão da nota fiscal, e é ressalvado em caso de calamidade pública, grave perturbação da ordem interna ou guerra (§ 3º, I).",
+          "INCORRETA. Pelo art. 111 da Lei nº 14.133/2021, na contratação que previr a conclusão de escopo predefinido, o prazo de vigência será AUTOMATICAMENTE prorrogado quando seu objeto não for concluído no período firmado no contrato."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 106, inciso III e § 1º; art. 107; art. 111; e art. 137, § 2º, IV, e § 3º, I.",
+        ibamTip: "Dois pontos quentíssimos da Lei 14.133/2021: (1) Serviços e fornecimentos contínuos podem chegar a 10 anos (art. 107); (2) Atraso de pagamento que permite rescisão/suspensão pelo contratado caiu de 90 dias para 2 MESES (art. 137, § 2º, IV)."
+      },
+      {
+        id: 14,
+        topic: "Alterações Contratuais e Equilíbrio Econômico-Financeiro",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Durante a execução de um contrato administrativo de reforma de um prédio público municipal (escola municipal), a Secretaria de Obras constatou a necessidade técnica de promover acréscimos quantitativos no objeto contratual, além de o contratado formular pedido de repactuação em contrato paralelo de serviços contínuos com regime de dedicação exclusiva de mão de obra. À luz dos arts. 124 a 136 da Lei Federal nº 14.133/2021, assinale a alternativa correta:"
+        ],
+        options: [
+          "No caso de reforma de edifício ou de equipamento, o contratado fica obrigado a aceitar, nas mesmas condições contratuais, os acréscimos ou supressões que se fizerem nas obras, serviços ou compras de até 25% (vinte e cinco por cento) do valor inicial atualizado do contrato, sendo proibido ultrapassar esse percentual mesmo para acréscimos.",
+          "Nos contratos de reforma de edifício ou de equipamento, o limite para acréscimos é de 50% (cinquenta por cento) do valor inicial atualizado do contrato, sendo vedada a compensação entre acréscimos e supressões para fins de aferição desse limite percentual.",
+          "O pedido de restabelecimento do equilíbrio econômico-financeiro decorrente de álea econômica extraordinária e extracontratual somente poderá ser formulado após o encerramento da vigência do contrato, mediante processo administrativo de liquidação final.",
+          "Nos contratos para serviços contínuos com regime de dedicação exclusiva de mão de obra ou com predominância de mão de obra, a repactuação será concedida de ofício pela Administração sem necessidade de demonstração analítica da variação dos custos pelo contratado, contando-se o interregno mínimo de 1 (um) ano a partir da data de assinatura do contrato."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. Para reforma de edifício ou de equipamento, o art. 125 da Lei nº 14.133/2021 fixa o limite de até 50% (cinquenta por cento) para os ACRÉSCIMOS (e até 25% para supressões).",
+          "CORRETA. Conforme o art. 125 da Lei nº 14.133/2021, o limite para acréscimos na reforma de edifício ou de equipamento é de 50% do valor inicial atualizado do contrato. Ademais, segundo a jurisprudência consolidada do TCU (e o art. 126), os acréscimos e as supressões devem ser calculados sobre o valor inicial atualizado do contrato, sem nenhuma compensação entre si.",
+          "INCORRETA. O art. 131, parágrafo único, da Lei nº 14.133/2021 exige que o pedido de restabelecimento do equilíbrio econômico-financeiro seja formulado DURANTE a vigência do contrato e antes de eventual prorrogação nos termos do art. 107.",
+          "INCORRETA. Conforme o art. 135, § 3º e § 6º, a repactuação deve ser solicitada pelo contratado e acompanhada de demonstração analítica da variação dos custos, e o interregno mínimo de 1 ano conta-se da data da apresentação da proposta (para custos decorrentes do mercado) ou da data do acordo, convenção coletiva ou dissídio coletivo ao qual a proposta esteja vinculada (para custos de mão de obra)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 125; art. 131, parágrafo único; e art. 135, §§ 3º e 6º.",
+        ibamTip: "Atenção ao art. 125: 25% é o limite para obras, serviços ou compras em geral (acréscimos e supressões); 50% é o limite EXCLUSIVO para ACRÉSCIMOS em reforma de edifício ou de equipamento!"
+      },
+      {
+        id: 15,
+        topic: "Gestão, Fiscalização, Recebimento e Pagamentos",
+        difficulty: "Difícil",
+        statement: [
+          "No tocante à execução dos contratos administrativos, ao recebimento do objeto e à ordem cronológica dos pagamentos previstos na Lei Federal nº 14.133/2021, assinale a alternativa correta:"
+        ],
+        options: [
+          "O fiscal do contrato será auxiliado pelos órgãos de assessoramento jurídico e de controle interno da Administração, os quais deverão dirimir dúvidas e subsidiá-lo com informações relevantes para prevenir riscos na execução contratual, respondendo o fiscal solidariamente pelos atos ilícitos praticados pela empresa contratada junto a terceiros.",
+          "Em se tratando de obras e serviços, o objeto do contrato será recebido provisoriamente pelo responsável por seu acompanhamento e fiscalização, mediante termo detalhado, quando verificado o cumprimento das exigências de caráter técnico, e definitivamente por servidor ou comissão designada pela autoridade competente, mediante termo detalhado que comprove o atendimento das exigências contratuais.",
+          "O recebimento provisório ou definitivo do objeto contratual exclui a responsabilidade civil do contratado pela solidez e pela segurança da obra ou serviço, bem como a responsabilidade ético-profissional pela perfeita execução do contrato.",
+          "No dever de pagamento pela Administração, é absolutamente vedada qualquer alteração da ordem cronológica para cada fonte diferenciada de recursos, mesmo em casos de grave perturbação da ordem, situação de emergência ou calamidade pública."
+        ],
+        correct: 1,
+        explanations: [
+          "INCORRETA. Conforme o art. 120 da Lei nº 14.133/2021, o contratado será responsável pelos danos causados diretamente à Administração ou a terceiros em razão da execução do contrato, e não excluirá nem reduzirá essa responsabilidade a fiscalização ou o acompanhamento pelo contratante.",
+          "CORRETA. Reproduz literalmente o disposto no art. 140, inciso I, alíneas 'a' e 'b', da Lei nº 14.133/2021 sobre o recebimento provisório (pelo fiscal, termo detalhado técnico) e definitivo (por servidor ou comissão designada pela autoridade competente, termo detalhado de atendimento contratual).",
+          "INCORRETA. O art. 140, § 2º, estabelece expressamente que o recebimento provisório ou definitivo NÃO excluirá a responsabilidade civil pela solidez e pela segurança da obra ou serviço nem a responsabilidade ético-profissional pela perfeita execução do contrato.",
+          "INCORRETA. O art. 141, § 1º, da Lei nº 14.133/2021 admite a alteração da ordem cronológica mediante prévia justificativa da autoridade competente e posterior comunicação ao órgão de controle interno e ao tribunal de contas competente, exclusivamente nas hipóteses listadas nos incisos I a V (dentre elas, grave perturbação da ordem, emergência ou calamidade pública — inciso I)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 117, § 3º; art. 120; art. 140, inciso I ('a' e 'b') e § 2º; e art. 141, § 1º.",
+        ibamTip: "A ordem cronológica de pagamentos (art. 141) é dividida por fonte diferenciada de recursos e subdividida em 4 categorias (fornecimento de bens, locações, prestação de serviços e realização de obras), admitindo exceções motivadas comunicadas ao controle interno e ao Tribunal de Contas."
+      },
+      {
+        id: 16,
+        topic: "Infrações e Sanções Administrativas",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Uma empresa contratada pela Prefeitura Municipal de Matão deu causa à inexecução parcial do contrato que causou grave dano à Administração e ao funcionamento dos serviços públicos. Instaurado o processo administrativo sancionador com base na Lei Federal nº 14.133/2021, assinale a alternativa correta acerca das sanções aplicáveis e do respectivo rito processual:"
+        ],
+        options: [
+          "A sanção de impedimento de licitar e contratar será aplicada ao responsável pelas infrações administrativas de dar causa à inexecução parcial do contrato que cause grave dano à Administração, quando não se justificar a imposição de penalidade mais grave, e impedirá o responsável de licitar ou contratar no âmbito da Administração Pública direta e indireta de todos os entes federativos, pelo prazo máximo de 3 (três) anos.",
+          "A sanção de declaração de inidoneidade para licitar ou contratar impedirá o responsável de licitar ou contratar no âmbito da Administração Pública direta e indireta de todos os entes federativos, pelo prazo mínimo de 3 (três) anos e máximo de 6 (seis) anos, e sua aplicação no âmbito municipal é de competência exclusiva de Secretário Municipal.",
+          "A aplicação das sanções de impedimento de licitar e contratar e de declaração de inidoneidade para licitar ou contratar requererá a instauração de processo de responsabilização, a ser conduzido por comissão composta de 2 (dois) ou mais servidores estáveis, que avaliará fatos e circunstâncias conhecidos e intimará o licitante ou o contratado para, no prazo de 15 (quinze) dias úteis, apresentar defesa escrita e especificar as provas que pretenda produzir.",
+          "As sanções de advertência, impedimento de licitar e contratar e declaração de inidoneidade para licitar ou contratar não poderão ser aplicadas cumulativamente com a sanção de multa."
+        ],
+        correct: 2,
+        explanations: [
+          "INCORRETA. O impedimento de licitar e contratar (art. 156, § 4º) tem prazo máximo de 3 anos, mas produz efeitos APENAS no âmbito da Administração Pública direta e indireta do ENTE FEDERATIVO que tiver aplicado a sanção (no caso, apenas no Município de Matão), e não de todos os entes federativos.",
+          "INCORRETA. Embora o prazo (3 a 6 anos) e a abrangência (todos os entes federativos) estejam corretos, no âmbito dos Municípios, a competência para aplicar a declaração de inidoneidade é exclusiva de Secretário Municipal, mas na autarquia ou fundação é de competência exclusiva da autoridade máxima da entidade (art. 156, § 6º, II); além disso, o erro sutil frente à C é que a C reproduz com precisão absoluta o art. 158, enquanto a B omite a competência nas autarquias/fundações.",
+          "CORRETA. Transcreve literalmente o caput do art. 158 da Lei nº 14.133/2021: comissão de 2 ou mais servidores estáveis e prazo de 15 dias úteis para defesa escrita e especificação de provas.",
+          "INCORRETA. O art. 156, § 7º, permite expressamente que as sanções de advertência, impedimento de licitar e contratar e declaração de inidoneidade sejam aplicadas cumulativamente com a multa."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 156, §§ 4º, 5º, 6º e 7º; e art. 158, caput.",
+        ibamTip: "Diferença essencial entre Impedimento e Inidoneidade (art. 156): Impedimento = até 3 anos, vale SÓ no ente federativo sancionador; Inidoneidade = de 3 a 6 anos, vale em TODOS os entes federativos."
+      },
+      {
+        id: 17,
+        topic: "Controle das Contratações e PNCP",
+        difficulty: "Difícil",
+        statement: [
+          "A Lei Federal nº 14.133/2021 estruturou o controle das contratações públicas em três linhas de defesa e instituiu o Portal Nacional de Contratações Públicas (PNCP) como sítio eletrônico oficial destinado à divulgação centralizada e obrigatória dos atos exigidos pela lei. Sobre esses temas, assinale a alternativa correta:"
+        ],
+        options: [
+          "A divulgação no Portal Nacional de Contratações Públicas (PNCP) é condição indispensável para a eficácia do contrato e de seus aditamentos e deverá ocorrer no prazo de 20 (vinte) dias úteis, no caso de licitação, e de 10 (dez) dias úteis, no caso de contratação direta, contados da data de sua assinatura.",
+          "A primeira linha de defesa do controle das contratações é integrada pelos órgãos de controle interno e pelo órgão central de controle interno da Administração; a segunda linha de defesa é integrada pelos servidores e empregados públicos, agentes de licitação e autoridades que atuam na estrutura de governança; e a terceira linha de defesa é exercida exclusivamente pelo Ministério Público.",
+          "Em caso de contratações realizadas por meio de sistema eletrônico fornecido por pessoa jurídica de direito privado, fica dispensada a divulgação dos atos no Portal Nacional de Contratações Públicas (PNCP), bastando a publicação no diário oficial do Município.",
+          "Os Municípios com até 20.000 (vinte mil) habitantes têm o prazo permanente de 10 (dez) anos para cumprimento das regras relativas à divulgação em sítio eletrônico oficial e ao PNCP, sendo Matão-SP beneficiada por essa regra por possuir população inferior a esse patamar."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Reproduz literalmente o art. 94, caput e incisos I e II, da Lei nº 14.133/2021: divulgação no PNCP como condição indispensável de eficácia em até 20 dias úteis (licitação) e 10 dias úteis (contratação direta), contados da data da assinatura.",
+          "INCORRETA. As linhas de defesa do art. 169 estão invertidas na assertiva: 1ª linha = servidores, empregados públicos, agentes de licitação e autoridades da estrutura de governança; 2ª linha = unidades de assessoramento jurídico e de controle interno; 3ª linha = órgão central de controle interno da Administração e tribunal de contas.",
+          "INCORRETA. O art. 175, § 1º, permite o uso de sistema eletrônico fornecido por pessoa jurídica de direito privado, desde que mantida a integração com o PNCP.",
+          "INCORRETA. O prazo transitório do art. 176 para Municípios com até 20.000 habitantes era de 6 anos (e não 10 anos), e o Município de Matão-SP possui população superior a 80 mil habitantes, não se enquadrando nesse limite."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 94, caput, incisos I e II; art. 169, incisos I, II e III; art. 175, § 1º; e art. 176.",
+        ibamTip: "Prazos do PNCP (art. 94): Licitação = 20 dias úteis; Contratação Direta = 10 dias úteis; Contratos emergenciais (art. 75, VIII) = divulgação imediata (art. 94, § 1º)."
+      },
+      {
+        id: 18,
+        topic: "Tratamento Favorecido às ME/EPP (LC nº 123/2006)",
+        difficulty: "Muito Difícil",
+        statement: [
+          "Em um pregão eletrônico realizado pela Prefeitura Municipal de Matão para aquisição de mobiliário escolar (bem de natureza divisível), cujo valor estimado do lote principal é de R$ 240.000,00, aplicam-se os benefícios previstos na Lei Complementar Federal nº 123/2006 (arts. 42 a 49). Considerando as regras vigentes sobre o tratamento diferenciado e simplificado para microempresas (ME) e empresas de pequeno porte (EPP), assinale a alternativa correta:"
+        ],
+        options: [
+          "Na modalidade pregão, entende-se por empate ficto aquelas situações em que as propostas apresentadas pelas microempresas e empresas de pequeno porte sejam iguais ou até 10% (dez por cento) superiores à proposta mais bem classificada, dispondo a ME ou EPP do prazo máximo de 10 (dez) minutos após o encerramento dos lances para apresentar nova proposta.",
+          "Havendo alguma restrição na comprovação da regularidade fiscal e trabalhista de ME ou EPP declarada vencedora, será assegurado o prazo de 5 (cinco) dias úteis, prorrogável por igual período a critério da Administração Pública, para regularização da documentação, contando-se o termo inicial a partir da data de abertura da sessão pública do pregão.",
+          "Nos certames para aquisição de bens de natureza divisível, a Administração Pública deverá estabelecer cota de até 25% (vinte e cinco por cento) do objeto para a contratação de microempresas e empresas de pequeno porte, não se aplicando tal benefício quando não houver um mínimo de 3 (três) fornecedores competitivos enquadrados como ME ou EPP sediados local ou regionalmente e capazes de cumprir as exigências estabelecidas no instrumento convocatório.",
+          "Os benefícios dos arts. 47 e 48 da Lei Complementar nº 123/2006 (licitação exclusiva até R$ 80.000,00 e cota reservada de até 25%) aplicam-se integralmente às licitações para aquisição de bens e contratação de serviços em geral, independentemente de a receita bruta anual da ME ou EPP somada ao valor do contrato superar o teto de enquadramento da LC nº 123/2006 no ano-calendário."
+        ],
+        correct: 2,
+        explanations: [
+          "INCORRETA. Na modalidade pregão, o intervalo percentual do empate ficto é de até 5% (cinco por cento) superior ao melhor preço (10% é para as demais modalidades), e o prazo para a ME/EPP apresentar nova proposta após o encerramento dos lances é de no máximo 5 (cinco) minutos, sob pena de preclusão (art. 44, § 2º, e art. 45, § 3º, da LC nº 123/2006).",
+          "INCORRETA. O prazo é de 5 dias úteis prorrogáveis por mais 5 dias úteis, mas o termo inicial corresponde ao momento em que o proponente for declarado o vencedor do certame (art. 43, § 1º, da LC nº 123/2006), e não à data de abertura da sessão pública.",
+          "CORRETA. Combina perfeitamente o art. 48, inciso III (cota de até 25% para bens de natureza divisível) e o art. 49, inciso II (afastamento do benefício quando não houver um mínimo de 3 fornecedores competitivos enquadrados como ME/EPP sediados local ou regionalmente e capazes de cumprir as exigências do edital).",
+          "INCORRETA. O art. 4º, § 2º, da Lei nº 14.133/2021 determina que a obtenção dos benefícios da LC nº 123/2006 fica limitada às ME e EPP que, no ano-calendário de realização da licitação, ainda não tenham celebrado contratos com a Administração Pública cujos valores somados extrapolem a receita bruta máxima admitida para fins de enquadramento como empresa de pequeno porte (R$ 4,8 milhões)."
+        ],
+        legalBasis: "Lei Complementar Federal nº 123/2006: art. 43, § 1º; art. 44, § 2º; art. 45, § 3º; art. 48, inciso III; art. 49, inciso II; e Lei nº 14.133/2021, art. 4º, § 2º.",
+        ibamTip: "Pegadinha clássica da LC 123/2006: no Pregão, tanto o percentual do empate ficto quanto o prazo de desempate são '5' (5% e 5 minutos). Nas demais modalidades, o percentual é 10%."
+      },
+      {
+        id: 19,
+        topic: "Transparência (LAI) e Proteção de Dados (LGPD) nas Contratações",
+        difficulty: "Difícil",
+        statement: [
+          "Um cidadão protocolou junto à Prefeitura Municipal de Matão pedido de acesso à informação, com base na Lei Federal nº 12.527/2011 (Lei de Acesso à Informação – LAI), solicitando cópia integral de processo licitatório concluído, incluindo contratos firmados, notas de empenho e propostas vencedoras. Ao preparar os autos para disponibilização e publicação no Portal Nacional de Contratações Públicas (PNCP), o Analista de Contratos e Licitações deve observar também a Lei Federal nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais – LGPD). Sobre a compatibilização entre publicidade, acesso à informação e proteção de dados pessoais nos processos de contratação, assinale a alternativa correta:"
+        ],
+        options: [
+          "Não sendo possível conceder o acesso imediato à informação solicitada, o órgão público deverá, em prazo não superior a 20 (vinte) dias — prorrogável por mais 10 (dez) dias mediante justificativa expressa — comunicar a data, local e modo para consulta/obtenção de cópia, ou indicar as razões da recusa, devendo os documentos pessoais sensíveis ou dados pessoais excessivos de pessoas naturais (como número completo de CPF, RG, endereço residencial e dados bancários pessoais) ser tarjados/anonimizados em observância ao princípio da necessidade da LGPD.",
+          "Com a entrada em vigor da Lei Geral de Proteção de Dados Pessoais (LGPD), tornou-se proibida a divulgação do nome empresarial, do CNPJ, do valor contratado e dos sócios administradores das empresas vencedoras de licitações no Portal Nacional de Contratações Públicas (PNCP), devendo todos os contratos administrativos tramitar sob sigilo absoluto.",
+          "O tratamento de dados pessoais pelo Poder Público para cumprimento de obrigação legal ou regulatória (como a instrução de processos licitatórios previstos na Lei nº 14.133/2021) depende sempre da obtenção de consentimento livre, informado e inequívoco do titular dos dados, podendo o licitante revogar o consentimento a qualquer tempo para exigir a exclusão de seus documentos dos autos administrativos.",
+          "Nos termos da Lei nº 12.527/2011 (LAI), o prazo máximo de restrição de acesso à informação classificada como ultrassecreta é de 15 (quinze) anos, e as informações relativas a despesas públicas e contratos administrativos podem ser classificadas como secretas pelo prazo de 10 (dez) anos por simples despacho do pregoeiro."
+        ],
+        correct: 0,
+        explanations: [
+          "CORRETA. Harmoniza com precisão o art. 11, §§ 1º e 2º, da Lei nº 12.527/2011 (prazo de 20 dias, prorrogável por mais 10 dias mediante justificativa) com os princípios da finalidade, adequação e necessidade da LGPD (art. 6º, I, II e III, e art. 23 da Lei nº 13.709/2018), que recomendam o tarjamento de dados pessoais excessivos (como RG, CPF completo, endereço residencial e conta bancária pessoal) antes da divulgação pública irrestrita.",
+          "INCORRETA. A LGPD protege exclusivamente dados de PESSOA NATURAL (art. 1º e art. 5º, I), não tutelando dados de pessoas jurídicas (CNPJ, razão social, valor do contrato), e a publicidade dos atos licitatórios é regra constitucional e legal (art. 5º e art. 13 da Lei nº 14.133/2021).",
+          "INCORRETA. Conforme o art. 7º, incisos II e III, e o art. 23 da LGPD, o tratamento de dados pessoais pela Administração Pública para o cumprimento de obrigação legal ou regulatória ou execução de políticas públicas dispensa o consentimento do titular.",
+          "INCORRETA. Conforme o art. 24, § 1º, da Lei nº 12.527/2011, os prazos máximos de sigilo são: ultrassecreta = 25 anos; secreta = 15 anos; reservada = 5 anos. Além disso, despesas e contratos públicos são, em regra, ostensivos."
+        ],
+        legalBasis: "Lei Federal nº 12.527/2011 (LAI): art. 11, §§ 1º e 2º; art. 24, § 1º. Lei Federal nº 13.709/2018 (LGPD): art. 1º; art. 5º, I; art. 6º, III; art. 7º, II e III; e art. 23.",
+        ibamTip: "Lembre-se: LGPD protege apenas PESSOA NATURAL. CNPJ, razão social e valores de contratos públicos nunca são sigilosos sob o argumento da LGPD; apenas se tarjam dados pessoais excessivos de pessoas físicas (RG, CPF completo, endereço residencial)."
+      },
+      {
+        id: 20,
+        topic: "Instrução Processual, Governança e Prazos Administrativos",
+        difficulty: "Difícil",
+        statement: [
+          "No exercício das atribuições de Analista de Contratos e Licitações da Prefeitura Municipal de Matão, ao instruir processos administrativos de compras e realizar o controle de prazos e indicadores de governança previstos na Lei Federal nº 14.133/2021, o servidor deve observar regras estritas sobre forma dos atos, contagem de prazos e emissão de pareceres. Assinale a alternativa correta:"
+        ],
+        options: [
+          "Os prazos previstos na Lei nº 14.133/2021 serão contados com exclusão do dia do começo e inclusão do dia do vencimento, computando-se todos os prazos indistintamente em dias úteis, inclusive os prazos fixados em meses ou anos.",
+          "Ao final da fase preparatória, o processo licitatório seguirá para o órgão de assessoramento jurídico da Administração, que realizará controle prévio de legalidade mediante análise jurídica da contratação, sendo obrigatória a emissão de parecer jurídico em todas as contratações, inclusive nas dispensas de licitação de pequeno valor, sem exceção.",
+          "Os atos praticados no processo licitatório são públicos, ressalvadas as hipóteses de informações cujo sigilo seja imprescindível à segurança da sociedade e do Estado, e o processo deve ser instruído preferencialmente sob a forma eletrônica, admitida a forma presencial apenas excepcionalmente, mediante prévia justificativa e gravação da sessão pública em áudio e vídeo.",
+          "Na contagem dos prazos da Lei nº 14.133/2021, os dias do começo e do vencimento do prazo serão protraídos para o primeiro dia útil seguinte se coincidirem com dia em que não haja expediente no órgão ou na entidade, sendo dispensada a publicação do extrato do contrato ou da ata de registro de preços quando o processo tramitar em meio eletrônico."
+        ],
+        correct: 2,
+        explanations: [
+          "INCORRETA. Conforme o art. 183 da Lei nº 14.133/2021, os prazos expressos em dias corridos serão computados de modo contínuo (nem todos os prazos da lei são em dias úteis!), e os prazos fixados em meses ou anos contam-se de data a data (§ 3º).",
+          "INCORRETA. O art. 53, § 5º, da Lei nº 14.133/2021 permite que a análise jurídica seja dispensada nas hipóteses previamente definidas em ato da autoridade jurídica máxima competente, considerando o baixo valor, a baixa complexidade da contratação, a entrega imediata do bem ou a utilização de minutas de editais e instrumentos de contrato previamente padronizados.",
+          "CORRETA. Reproduz com rigor técnico o art. 13 (publicidade dos atos), o art. 12, VI (preferência pela forma eletrônica) e o art. 17, § 2º (excepcionalidade da licitação presencial mediante prévia justificativa, com sessão registrada em ata e gravada em áudio e vídeo).",
+          "INCORRETA. A regra de protração do art. 183, § 1º, I e II, está correta, mas a parte final da assertiva erra ao afirmar que o trâmite eletrônico dispensa a publicação/divulgação do contrato ou da ata no PNCP (art. 94)."
+        ],
+        legalBasis: "Lei Federal nº 14.133/2021: art. 12, inciso VI; art. 13; art. 17, § 2º; art. 53, caput e § 5º; art. 94; e art. 183, caput, §§ 1º e 3º.",
+        ibamTip: "Regra do art. 183 sobre prazos na Lei 14.133/2021: exclui o dia do começo e inclui o do vencimento. Se o prazo na lei não disser 'dias úteis', ele é em DIAS CORRIDOS (ex.: prazos de vigência ou entrega)."
+      }
+    ];
+
+    // Estado do Simulado
+    let currentIndex = 0;
+    let userAnswers = new Array(QUESTIONS.length).fill(null);
+    let wrongFilterActive = false;
+
+    const LETTERS = ["A", "B", "C", "D"];
+
+    // Inicialização
+    document.addEventListener("DOMContentLoaded", () => {
+      renderQuestionMap();
+      renderQuestion();
+      updateScoreboard();
+    });
+
+    // Atualiza placar superior e barra de progresso
+    function updateScoreboard() {
+      let correctCount = 0;
+      let wrongCount = 0;
+      let answeredCount = 0;
+
+      userAnswers.forEach((ans, idx) => {
+        if (ans !== null) {
+          answeredCount++;
+          if (ans === QUESTIONS[idx].correct) {
+            correctCount++;
+          } else {
+            wrongCount++;
+          }
+        }
+      });
+
+      const percent = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+
+      document.getElementById("score-correct").textContent = correctCount;
+      document.getElementById("score-wrong").textContent = wrongCount;
+      document.getElementById("score-percent").textContent = `${percent}%`;
+
+      document.getElementById("progress-label").textContent = `Questão ${currentIndex + 1} de ${QUESTIONS.length}`;
+      document.getElementById("answered-label").textContent = `${answeredCount} de ${QUESTIONS.length} respondidas`;
+
+      const progressPct = ((currentIndex + 1) / QUESTIONS.length) * 100;
+      document.getElementById("progress-bar").style.width = `${progressPct}%`;
+    }
+
+    // Renderiza o mapa numérico de questões (1 a 20)
+    function renderQuestionMap() {
+      const mapEl = document.getElementById("question-map");
+      mapEl.innerHTML = "";
+
+      QUESTIONS.forEach((q, idx) => {
+        const ans = userAnswers[idx];
+        const isWrong = ans !== null && ans !== q.correct;
+
+        if (wrongFilterActive && !isWrong) return;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = String(q.id).padStart(2, "0");
+
+        let classes = "h-9 rounded-lg text-xs font-bold border transition flex items-center justify-center ";
+
+        if (idx === currentIndex) {
+          classes += "ring-2 ring-blue-600 ring-offset-1 ";
+        }
+
+        if (ans === null) {
+          classes += idx === currentIndex
+            ? "bg-blue-900 text-white border-blue-900"
+            : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100";
+        } else if (ans === q.correct) {
+          classes += "bg-emerald-600 text-white border-emerald-600";
+        } else {
+          classes += "bg-rose-600 text-white border-rose-600";
+        }
+
+        btn.className = classes;
+        btn.onclick = () => {
+          closeReport();
+          currentIndex = idx;
+          renderQuestion();
+          renderQuestionMap();
+          updateScoreboard();
+        };
+
+        mapEl.appendChild(btn);
+      });
+
+      if (wrongFilterActive && mapEl.children.length === 0) {
+        mapEl.innerHTML = `<p class="col-span-full text-xs text-slate-500 py-1">Nenhuma questão errada até o momento.</p>`;
+      }
+    }
+
+    // Alterna filtro de questões erradas
+    function toggleWrongFilter() {
+      const hasWrong = userAnswers.some((ans, idx) => ans !== null && ans !== QUESTIONS[idx].correct);
+      if (!wrongFilterActive && !hasWrong) {
+        showModal("Sem questões erradas", "Você ainda não errou nenhuma questão neste simulado. Responda às questões primeiro para utilizar o filtro de revisão de erros.");
+        return;
+      }
+
+      wrongFilterActive = !wrongFilterActive;
+      const badge = document.getElementById("filter-badge");
+      const btn = document.getElementById("btn-toggle-wrong-filter");
+
+      if (wrongFilterActive) {
+        badge.classList.remove("hidden");
+        btn.textContent = "Mostrar Todas (20)";
+        btn.classList.add("bg-rose-50", "border-rose-300", "text-rose-700");
+
+        const firstWrongIdx = userAnswers.findIndex((ans, idx) => ans !== null && ans !== QUESTIONS[idx].correct);
+        if (firstWrongIdx !== -1) {
+          currentIndex = firstWrongIdx;
+          renderQuestion();
+        }
+      } else {
+        badge.classList.add("hidden");
+        btn.textContent = "Filtrar Erradas";
+        btn.classList.remove("bg-rose-50", "border-rose-300", "text-rose-700");
+      }
+
+      renderQuestionMap();
+      updateScoreboard();
+    }
+
+    // Renderiza a questão atual
+    function renderQuestion() {
+      const q = QUESTIONS[currentIndex];
+      const userAns = userAnswers[currentIndex];
+      const isAnswered = userAns !== null;
+
+      // Metadados
+      document.getElementById("q-number-badge").textContent = `QUESTÃO ${String(q.id).padStart(2, "0")}`;
+      document.getElementById("q-topic-badge").textContent = q.topic;
+
+      const diffBadge = document.getElementById("q-difficulty-badge");
+      diffBadge.textContent = `Nível: ${q.difficulty}`;
+      if (q.difficulty === "Muito Difícil") {
+        diffBadge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800";
+      } else {
+        diffBadge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+      }
+
+      // Enunciado
+      const stmtEl = document.getElementById("q-statement");
+      stmtEl.innerHTML = q.statement.map(p => `<p>${p}</p>`).join("");
+
+      // Alternativas
+      const optionsEl = document.getElementById("q-options");
+      optionsEl.innerHTML = "";
+
+      q.options.forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = isAnswered;
+
+        let cardClass = "option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3.5 ";
+        let letterClass = "w-8 h-8 rounded-lg flex items-center justify-center text-sm font-extrabold shrink-0 mt-0.5 ";
+
+        if (!isAnswered) {
+          cardClass += "bg-white border-slate-200 text-slate-800 cursor-pointer";
+          letterClass += "bg-slate-100 text-slate-700";
+        } else {
+          if (optIdx === q.correct) {
+            cardClass += "bg-emerald-50 border-emerald-500 text-emerald-950";
+            letterClass += "bg-emerald-600 text-white";
+          } else if (optIdx === userAns && userAns !== q.correct) {
+            cardClass += "bg-rose-50 border-rose-500 text-rose-950";
+            letterClass += "bg-rose-600 text-white";
+          } else {
+            cardClass += "bg-slate-50/70 border-slate-200 text-slate-500 opacity-75";
+            letterClass += "bg-slate-200 text-slate-600";
+          }
+        }
+
+        btn.className = cardClass;
+        btn.innerHTML = `
+          <span class="${letterClass}">${LETTERS[optIdx]}</span>
+          <span class="text-xs sm:text-sm leading-relaxed flex-1">${optText}</span>
+        `;
+
+        if (!isAnswered) {
+          btn.onclick = () => selectOption(optIdx);
+        }
+
+        optionsEl.appendChild(btn);
+      });
+
+      // Painel de Correção Comentada
+      const feedbackPanel = document.getElementById("feedback-panel");
+      if (isAnswered) {
+        feedbackPanel.classList.remove("hidden");
+        renderFeedback(q, userAns);
+      } else {
+        feedbackPanel.classList.add("hidden");
+      }
+
+      // Botões Anterior / Próxima
+      document.getElementById("btn-prev").disabled = currentIndex === 0;
+      document.getElementById("btn-next").disabled = currentIndex === QUESTIONS.length - 1;
+    }
+
+    // Registra a resposta escolhida pelo usuário
+    function selectOption(optIdx) {
+      if (userAnswers[currentIndex] !== null) return;
+      userAnswers[currentIndex] = optIdx;
+
+      renderQuestion();
+      renderQuestionMap();
+      updateScoreboard();
+    }
+
+    // Monta a correção comentada detalhada
+    function renderFeedback(q, userAns) {
+      const isCorrect = userAns === q.correct;
+      const banner = document.getElementById("feedback-banner");
+
+      if (isCorrect) {
+        banner.className = "p-4 rounded-xl mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-100 border border-emerald-300 text-emerald-950";
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm">✓</span>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base">Você acertou esta questão!</p>
+              <p class="text-xs text-emerald-800">Sua resposta: <strong>Alternativa ${LETTERS[userAns]}</strong></p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-extrabold self-start sm:self-auto">
+            Gabarito Oficial: ${LETTERS[q.correct]}
+          </span>
+        `;
+      } else {
+        banner.className = "p-4 rounded-xl mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-rose-100 border border-rose-300 text-rose-950";
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center font-extrabold text-sm">✕</span>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base">Você errou esta questão!</p>
+              <p class="text-xs text-rose-800">Sua resposta: <strong>Alternativa ${LETTERS[userAns]}</strong> • Atenção à fundamentação abaixo.</p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-extrabold self-start sm:self-auto">
+            Gabarito Oficial: ${LETTERS[q.correct]}
+          </span>
+        `;
+      }
+
+      // Comentário individual das 4 alternativas
+      const altContainer = document.getElementById("feedback-alternatives");
+      altContainer.innerHTML = "";
+
+      q.explanations.forEach((exp, idx) => {
+        const isRightOpt = idx === q.correct;
+        const isUserWrongOpt = idx === userAns && !isRightOpt;
+
+        let boxClass = "p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed ";
+        if (isRightOpt) {
+          boxClass += "bg-emerald-50/80 border-emerald-300 text-emerald-950";
+        } else if (isUserWrongOpt) {
+          boxClass += "bg-rose-50/80 border-rose-300 text-rose-950";
+        } else {
+          boxClass += "bg-white border-slate-200 text-slate-700";
+        }
+
+        const tag = isRightOpt
+          ? `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600 text-white mr-1.5">GABARITO (${LETTERS[idx]})</span>`
+          : isUserWrongOpt
+            ? `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600 text-white mr-1.5">SUA ESCOLHA (${LETTERS[idx]})</span>`
+            : `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-700 mr-1.5">ALTERNATIVA ${LETTERS[idx]}</span>`;
+
+        const div = document.createElement("div");
+        div.className = boxClass;
+        div.innerHTML = `${tag} <span>${exp}</span>`;
+        altContainer.appendChild(div);
+      });
+
+      document.getElementById("feedback-legal").textContent = q.legalBasis;
+      document.getElementById("feedback-tip").textContent = q.ibamTip;
+    }
+
+    // Navegação Anterior / Próxima
+    function prevQuestion() {
+      if (wrongFilterActive) {
+        for (let i = currentIndex - 1; i >= 0; i--) {
+          if (userAnswers[i] !== null && userAnswers[i] !== QUESTIONS[i].correct) {
+            currentIndex = i;
+            break;
+          }
+        }
+      } else if (currentIndex > 0) {
+        currentIndex--;
+      }
+      renderQuestion();
+      renderQuestionMap();
+      updateScoreboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nextQuestion() {
+      if (wrongFilterActive) {
+        for (let i = currentIndex + 1; i < QUESTIONS.length; i++) {
+          if (userAnswers[i] !== null && userAnswers[i] !== QUESTIONS[i].correct) {
+            currentIndex = i;
+            break;
+          }
+        }
+      } else if (currentIndex < QUESTIONS.length - 1) {
+        currentIndex++;
+      }
+      renderQuestion();
+      renderQuestionMap();
+      updateScoreboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Abre a tela de Relatório Final e Caderno de Erros
+    function openReport() {
+      document.getElementById("quiz-container").classList.add("hidden");
+      document.getElementById("report-container").classList.remove("hidden");
+
+      let correct = 0;
+      let wrong = 0;
+      let blank = 0;
+      const topicStats = {};
+      const wrongList = [];
+
+      QUESTIONS.forEach((q, idx) => {
+        if (!topicStats[q.topic]) {
+          topicStats[q.topic] = { total: 0, correct: 0, answered: 0 };
+        }
+        topicStats[q.topic].total++;
+
+        const ans = userAnswers[idx];
+        if (ans === null) {
+          blank++;
+        } else if (ans === q.correct) {
+          correct++;
+          topicStats[q.topic].correct++;
+          topicStats[q.topic].answered++;
+        } else {
+          wrong++;
+          topicStats[q.topic].answered++;
+          wrongList.push({ index: idx, question: q, userAnswer: ans });
+        }
+      });
+
+      const answered = correct + wrong;
+      const percent = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+
+      document.getElementById("rep-correct").textContent = correct;
+      document.getElementById("rep-wrong").textContent = wrong;
+      document.getElementById("rep-blank").textContent = blank;
+      document.getElementById("rep-percent").textContent = `${percent}%`;
+
+      // Desempenho por tópico
+      const breakdownEl = document.getElementById("rep-topics-breakdown");
+      breakdownEl.innerHTML = "";
+      const masteredEl = document.getElementById("rep-mastered");
+      const reinforceEl = document.getElementById("rep-reinforce");
+      masteredEl.innerHTML = "";
+      reinforceEl.innerHTML = "";
+
+      Object.entries(topicStats).forEach(([topic, stat]) => {
+        const pct = stat.answered > 0 ? Math.round((stat.correct / stat.answered) * 100) : 0;
+        const barColor = stat.answered === 0 ? "bg-slate-300" : pct >= 70 ? "bg-emerald-500" : "bg-rose-500";
+
+        const row = document.createElement("div");
+        row.className = "bg-slate-50 border border-slate-200 rounded-xl p-3";
+        row.innerHTML = `
+          <div class="flex justify-between items-center text-xs font-semibold text-slate-800 mb-1.5">
+            <span>${topic}</span>
+            <span>${stat.correct}/${stat.answered} respondidas (${pct}%)</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2">
+            <div class="${barColor} h-2 rounded-full" style="width: ${pct}%"></div>
+          </div>
+        `;
+        breakdownEl.appendChild(row);
+
+        if (stat.answered > 0) {
+          const li = document.createElement("li");
+          li.textContent = `${topic} (${pct}% de acerto)`;
+          if (pct >= 70) {
+            masteredEl.appendChild(li);
+          } else {
+            reinforceEl.appendChild(li);
+          }
+        }
+      });
+
+      if (masteredEl.children.length === 0) {
+        masteredEl.innerHTML = `<li class="list-none text-emerald-700/80">Responda às questões para identificar seus pontos fortes.</li>`;
+      }
+      if (reinforceEl.children.length === 0) {
+        reinforceEl.innerHTML = `<li class="list-none text-rose-700/80">Nenhum tópico abaixo de 70% entre as questões respondidas.</li>`;
+      }
+
+      // Caderno de Erros
+      const notebookEl = document.getElementById("rep-error-notebook");
+      const reviewWrongBtn = document.getElementById("btn-review-wrong-only");
+      notebookEl.innerHTML = "";
+
+      if (wrongList.length === 0) {
+        reviewWrongBtn.classList.add("hidden");
+        notebookEl.innerHTML = `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-center text-xs sm:text-sm text-slate-600">
+            Nenhum erro registrado até o momento. Continue respondendo às questões!
+          </div>
+        `;
+      } else {
+        reviewWrongBtn.classList.remove("hidden");
+        wrongList.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "bg-rose-50/50 border border-rose-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+          card.innerHTML = `
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">Questão ${String(item.question.id).padStart(2, "0")}</span>
+                <span class="text-xs font-bold text-slate-800">${item.question.topic}</span>
+              </div>
+              <p class="text-xs text-slate-700">
+                Você marcou <strong>${LETTERS[item.userAnswer]}</strong> | Gabarito: <strong class="text-emerald-700">${LETTERS[item.question.correct]}</strong>
+              </p>
+              <p class="text-xs text-slate-600"><strong>Base Legal:</strong> ${item.question.legalBasis}</p>
+            </div>
+            <button onclick="jumpToQuestion(${item.index})" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shrink-0 self-start sm:self-center">
+              Revisar Questão →
+            </button>
+          `;
+          notebookEl.appendChild(card);
+        });
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeReport() {
+      document.getElementById("report-container").classList.add("hidden");
+      document.getElementById("quiz-container").classList.remove("hidden");
+    }
+
+    function jumpToQuestion(idx) {
+      closeReport();
+      currentIndex = idx;
+      renderQuestion();
+      renderQuestionMap();
+      updateScoreboard();
+    }
+
+    function startWrongReviewMode() {
+      closeReport();
+      if (!wrongFilterActive) {
+        toggleWrongFilter();
+      }
+    }
+
+    // Reiniciar simulado com modal customizado
+    function resetQuiz() {
+      showModal(
+        "Refazer Simulado",
+        "Deseja zerar todas as suas respostas e reiniciar o simulado das 20 questões?",
+        true,
+        () => {
+          userAnswers = new Array(QUESTIONS.length).fill(null);
+          currentIndex = 0;
+          wrongFilterActive = false;
+          document.getElementById("filter-badge").classList.add("hidden");
+          const btn = document.getElementById("btn-toggle-wrong-filter");
+          btn.textContent = "Filtrar Erradas";
+          btn.classList.remove("bg-rose-50", "border-rose-300", "text-rose-700");
+
+          closeReport();
+          renderQuestion();
+          renderQuestionMap();
+          updateScoreboard();
+        }
+      );
+    }
+
+    // Modal customizado (sem alert/confirm nativo)
+    function showModal(title, message, isConfirm = false, onConfirm = null) {
+      const modal = document.getElementById("custom-modal");
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-message").textContent = message;
+
+      const actionsEl = document.getElementById("modal-actions");
+      actionsEl.innerHTML = "";
+
+      if (isConfirm) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.className = "px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50";
+        cancelBtn.textContent = "Cancelar";
+        cancelBtn.onclick = closeModal;
+
+        const okBtn = document.createElement("button");
+        okBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white hover:bg-blue-800";
+        okBtn.textContent = "Confirmar";
+        okBtn.onclick = () => {
+          closeModal();
+          if (onConfirm) onConfirm();
+        };
+
+        actionsEl.appendChild(cancelBtn);
+        actionsEl.appendChild(okBtn);
+      } else {
+        const okBtn = document.createElement("button");
+        okBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white hover:bg-blue-800";
+        okBtn.textContent = "Entendi";
+        okBtn.onclick = closeModal;
+        actionsEl.appendChild(okBtn);
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("custom-modal").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
